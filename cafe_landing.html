@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ember & Oak — Artisan Café</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --cream: #F5EDD8;
+    --ivory: #FAF6EE;
+    --espresso: #2C1A0E;
+    --brown: #5C3317;
+    --caramel: #C17A3A;
+    --gold: #D4A853;
+    --rust: #A0451A;
+    --moss: #3D4A2E;
+    --warm-white: #FFF9F0;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--espresso);
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--gold);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+    mix-blend-mode: difference;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 40px; height: 40px;
+    border: 1px solid rgba(212,168,83,0.6);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transition: transform 0.4s cubic-bezier(0.23,1,0.32,1);
+    transform: translate(-50%,-50%);
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 28px 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    mix-blend-mode: normal;
+  }
+  nav::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(44,26,14,0.9) 0%, transparent 100%);
+    backdrop-filter: blur(0px);
+    pointer-events: none;
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 2px;
+    position: relative;
+    z-index: 1;
+  }
+  .nav-links {
+    display: flex;
+    gap: 40px;
+    list-style: none;
+    position: relative;
+    z-index: 1;
+  }
+  .nav-links a {
+    color: var(--cream);
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 300;
+    transition: color 0.3s;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute;
+    bottom: -4px; left: 0; right: 0;
+    height: 1px;
+    background: var(--gold);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.4s cubic-bezier(0.23,1,0.32,1);
+  }
+  .nav-links a:hover { color: var(--gold); }
+  .nav-links a:hover::after { transform: scaleX(1); transform-origin: left; }
+
+  /* ============ SECTION 1: HERO ============ */
+  #hero {
+    height: 100vh;
+    position: relative;
+    overflow: hidden;
+    background: var(--espresso);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1200px;
+  }
+
+  .hero-scene {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+
+  /* Parallax layers */
+  .layer {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .layer-bg {
+    background: radial-gradient(ellipse at 50% 60%, #4A2510 0%, #1A0C05 60%, #0D0604 100%);
+  }
+
+  /* Floating coffee beans */
+  .bean {
+    position: absolute;
+    opacity: 0;
+    animation: floatBean var(--dur, 8s) var(--delay, 0s) ease-in-out infinite;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5));
+  }
+  @keyframes floatBean {
+    0% { transform: translateY(0) rotate(0deg) translateZ(0); opacity: 0; }
+    10% { opacity: var(--max-op, 0.7); }
+    90% { opacity: var(--max-op, 0.7); }
+    100% { transform: translateY(-100px) rotate(360deg) translateZ(40px); opacity: 0; }
+  }
+
+  /* 3D Coffee Cup */
+  .cup-3d-wrapper {
+    position: absolute;
+    right: 12%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 300px;
+    height: 300px;
+    transform-style: preserve-3d;
+    animation: cupFloat 5s ease-in-out infinite;
+  }
+  @keyframes cupFloat {
+    0%, 100% { transform: translateY(-50%) rotateY(-12deg) rotateX(4deg); }
+    50% { transform: translateY(calc(-50% - 20px)) rotateY(-8deg) rotateX(2deg); }
+  }
+
+  .cup-svg { width: 100%; height: 100%; filter: drop-shadow(0 30px 60px rgba(0,0,0,0.8)); }
+
+  /* Steam */
+  .steam-path {
+    animation: steamRise 3s ease-in-out infinite;
+    transform-origin: bottom center;
+  }
+  .steam-path:nth-child(2) { animation-delay: 0.5s; }
+  .steam-path:nth-child(3) { animation-delay: 1s; }
+  @keyframes steamRise {
+    0% { opacity: 0; transform: translateY(0) scaleX(1); }
+    30% { opacity: 0.7; }
+    70% { opacity: 0.3; transform: translateY(-30px) scaleX(1.3); }
+    100% { opacity: 0; transform: translateY(-55px) scaleX(0.8); }
+  }
+
+  /* HERO TEXT */
+  .hero-content {
+    position: relative;
+    z-index: 10;
+    left: 8%;
+    max-width: 600px;
+  }
+
+  .hero-eyebrow {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 24px;
+    opacity: 0;
+    transform: translateY(20px);
+    animation: fadeUp 0.8s 0.3s forwards;
+  }
+
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(60px, 7vw, 100px);
+    font-weight: 900;
+    color: var(--cream);
+    line-height: 0.92;
+    margin-bottom: 32px;
+    opacity: 0;
+    transform: translateY(40px);
+    animation: fadeUp 1s 0.5s forwards;
+  }
+  .hero-title em {
+    font-style: italic;
+    color: var(--gold);
+  }
+  .hero-title .line2 {
+    display: block;
+    padding-left: 80px;
+    color: var(--caramel);
+  }
+
+  .hero-desc {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    font-weight: 300;
+    color: rgba(245,237,216,0.7);
+    line-height: 1.8;
+    max-width: 400px;
+    margin-bottom: 48px;
+    opacity: 0;
+    transform: translateY(30px);
+    animation: fadeUp 0.9s 0.8s forwards;
+  }
+
+  .hero-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 40px;
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-decoration: none;
+    position: relative;
+    overflow: hidden;
+    transition: color 0.4s;
+    opacity: 0;
+    animation: fadeUp 0.8s 1.1s forwards;
+  }
+  .hero-cta::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gold);
+    transform: translateX(-101%);
+    transition: transform 0.5s cubic-bezier(0.23,1,0.32,1);
+  }
+  .hero-cta:hover { color: var(--espresso); }
+  .hero-cta:hover::before { transform: translateX(0); }
+  .hero-cta span { position: relative; z-index: 1; }
+
+  /* Scroll indicator */
+  .scroll-hint {
+    position: absolute;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: rgba(245,237,216,0.4);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    z-index: 10;
+    animation: fadeUp 0.8s 1.5s forwards;
+    opacity: 0;
+  }
+  .scroll-line {
+    width: 1px;
+    height: 60px;
+    background: linear-gradient(to bottom, var(--gold), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.4; transform: scaleY(1); }
+    50% { opacity: 1; transform: scaleY(0.7); transform-origin: top; }
+  }
+
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Ambient orbs */
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(100px);
+    pointer-events: none;
+    animation: orbDrift var(--dur, 12s) ease-in-out infinite alternate;
+  }
+  @keyframes orbDrift {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(var(--dx, 30px), var(--dy, 20px)) scale(1.1); }
+  }
+
+  /* ============ SECTION 2: MENU ============ */
+  #menu {
+    min-height: 100vh;
+    background: var(--ivory);
+    position: relative;
+    overflow: hidden;
+    padding: 120px 0;
+  }
+
+  .menu-bg-texture {
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 80%, rgba(193,122,58,0.08) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(44,26,14,0.06) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  /* Rotating ring decoration */
+  .deco-ring {
+    position: absolute;
+    border: 1px solid rgba(193,122,58,0.15);
+    border-radius: 50%;
+    animation: slowRotate var(--speed, 30s) linear infinite;
+  }
+  @keyframes slowRotate { to { transform: rotate(360deg); } }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: 80px;
+    position: relative;
+    z-index: 2;
+  }
+  .section-tag {
+    font-size: 11px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: var(--caramel);
+    font-family: 'DM Sans', sans-serif;
+    display: block;
+    margin-bottom: 16px;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(40px, 5vw, 68px);
+    font-weight: 700;
+    color: var(--espresso);
+    line-height: 1.1;
+  }
+  .section-title em { font-style: italic; color: var(--caramel); }
+  .title-rule {
+    width: 60px;
+    height: 1px;
+    background: var(--gold);
+    margin: 24px auto 0;
+  }
+
+  /* Menu cards 3D flip */
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 60px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .menu-card {
+    perspective: 1000px;
+    height: 420px;
+    cursor: none;
+  }
+  .menu-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.8s cubic-bezier(0.23,1,0.32,1);
+  }
+  .menu-card:hover .menu-card-inner { transform: rotateY(180deg); }
+
+  .card-front, .card-back {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .card-front {
+    background: var(--espresso);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 40px 32px;
+  }
+  .card-front-art {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 80px;
+  }
+  .card-icon-3d {
+    transform-style: preserve-3d;
+    animation: iconWobble 6s ease-in-out infinite;
+    filter: drop-shadow(0 20px 40px rgba(0,0,0,0.6));
+  }
+  @keyframes iconWobble {
+    0%, 100% { transform: rotateX(10deg) rotateY(-10deg) rotateZ(2deg); }
+    33% { transform: rotateX(-5deg) rotateY(10deg) rotateZ(-2deg); }
+    66% { transform: rotateX(8deg) rotateY(0deg) rotateZ(4deg); }
+  }
+  .card-front-label {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--cream);
+    text-align: center;
+    z-index: 1;
+    letter-spacing: 1px;
+  }
+  .card-front-sub {
+    font-size: 12px;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 6px;
+    z-index: 1;
+  }
+  .card-front::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 50%;
+    background: linear-gradient(to top, rgba(44,26,14,0.95), transparent);
+    pointer-events: none;
+  }
+
+  .card-back {
+    background: var(--caramel);
+    transform: rotateY(180deg);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 40px 32px;
+  }
+  .card-back-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--ivory);
+    margin-bottom: 16px;
+    font-style: italic;
+  }
+  .card-back-desc {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 17px;
+    color: rgba(250,246,238,0.85);
+    line-height: 1.7;
+    margin-bottom: 24px;
+    font-weight: 300;
+  }
+  .card-back-price {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    color: var(--espresso);
+    font-weight: 900;
+  }
+  .card-back-price span {
+    font-size: 14px;
+    font-weight: 300;
+    color: rgba(44,26,14,0.6);
+    font-family: 'DM Sans', sans-serif;
+    letter-spacing: 1px;
+  }
+
+  /* Card entrance animations */
+  .menu-card {
+    opacity: 0;
+    transform: translateY(60px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .menu-card.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .menu-card:nth-child(2) { transition-delay: 0.15s; }
+  .menu-card:nth-child(3) { transition-delay: 0.3s; }
+
+  /* ============ SECTION 3: ATMOSPHERE ============ */
+  #atmosphere {
+    min-height: 100vh;
+    background: var(--espresso);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+  }
+
+  .atm-canvas {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  /* 3D Particle field */
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    background: var(--gold);
+    pointer-events: none;
+    animation: particleDrift var(--dur) var(--delay) ease-in-out infinite;
+  }
+  @keyframes particleDrift {
+    0% { transform: translate(0,0) scale(1); opacity: var(--start-op, 0.3); }
+    50% { transform: translate(var(--tx), var(--ty)) scale(var(--sc, 1.5)); opacity: var(--mid-op, 0.8); }
+    100% { transform: translate(0,0) scale(1); opacity: var(--start-op, 0.3); }
+  }
+
+  /* Tilt panel */
+  .tilt-panel {
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 48%;
+    background: #1A0C05;
+    transform-origin: right center;
+    transform: skewX(-4deg) translateX(20px);
+    overflow: hidden;
+  }
+  .tilt-panel-inner {
+    position: absolute;
+    inset: -5%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    transform: skewX(4deg);
+  }
+  .photo-block {
+    background: var(--brown);
+    overflow: hidden;
+    position: relative;
+  }
+  .photo-block-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* SVG illustrations for photo blocks */
+  .photo-block svg { width: 80%; height: 80%; opacity: 0.6; }
+
+  /* Each block gets a unique animation */
+  .photo-block:nth-child(1) { animation: blockPulse1 7s ease-in-out infinite; }
+  .photo-block:nth-child(2) { animation: blockPulse1 9s 1s ease-in-out infinite; }
+  .photo-block:nth-child(3) { animation: blockPulse1 8s 0.5s ease-in-out infinite; }
+  .photo-block:nth-child(4) { animation: blockPulse1 6s 2s ease-in-out infinite; }
+  @keyframes blockPulse1 {
+    0%, 100% { filter: brightness(0.8); }
+    50% { filter: brightness(1.1); }
+  }
+
+  /* Text side */
+  .atm-content {
+    position: relative;
+    z-index: 10;
+    padding: 80px 60px 80px 10%;
+    max-width: 52%;
+  }
+
+  .atm-eyebrow {
+    font-size: 11px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 24px;
+    font-family: 'DM Sans', sans-serif;
+    opacity: 0;
+    transform: translateX(-30px);
+    transition: opacity 0.7s, transform 0.7s;
+  }
+  .atm-eyebrow.visible { opacity: 1; transform: translateX(0); }
+
+  .atm-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(44px, 5vw, 72px);
+    font-weight: 900;
+    color: var(--cream);
+    line-height: 1;
+    margin-bottom: 32px;
+    opacity: 0;
+    transform: translateX(-40px);
+    transition: opacity 0.8s 0.15s, transform 0.8s 0.15s;
+  }
+  .atm-title.visible { opacity: 1; transform: translateX(0); }
+  .atm-title em { font-style: italic; color: var(--gold); display: block; }
+
+  .atm-body {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    font-weight: 300;
+    color: rgba(245,237,216,0.7);
+    line-height: 1.8;
+    margin-bottom: 48px;
+    opacity: 0;
+    transform: translateX(-30px);
+    transition: opacity 0.8s 0.3s, transform 0.8s 0.3s;
+  }
+  .atm-body.visible { opacity: 1; transform: translateX(0); }
+
+  /* Stats row */
+  .stats-row {
+    display: flex;
+    gap: 48px;
+    margin-bottom: 48px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.7s 0.45s, transform 0.7s 0.45s;
+  }
+  .stats-row.visible { opacity: 1; transform: translateY(0); }
+  .stat { border-top: 1px solid rgba(212,168,83,0.3); padding-top: 16px; }
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 42px;
+    font-weight: 900;
+    color: var(--gold);
+    line-height: 1;
+    display: block;
+  }
+  .stat-label {
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(245,237,216,0.5);
+    margin-top: 4px;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .atm-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 20px;
+    color: var(--cream);
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-family: 'DM Sans', sans-serif;
+    opacity: 0;
+    transition: opacity 0.7s 0.6s;
+  }
+  .atm-cta.visible { opacity: 1; }
+  .atm-cta-arrow {
+    width: 48px; height: 48px;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gold);
+    transition: background 0.4s, transform 0.4s;
+  }
+  .atm-cta:hover .atm-cta-arrow {
+    background: var(--gold);
+    color: var(--espresso);
+    transform: rotate(45deg) scale(1.1);
+  }
+
+  /* Footer band */
+  .footer-band {
+    background: #0D0604;
+    padding: 40px 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid rgba(212,168,83,0.1);
+  }
+  .footer-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    color: var(--gold);
+    letter-spacing: 2px;
+  }
+  .footer-text {
+    font-size: 12px;
+    color: rgba(245,237,216,0.3);
+    letter-spacing: 1px;
+  }
+  .footer-hours {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 15px;
+    color: rgba(245,237,216,0.5);
+    font-style: italic;
+  }
+
+  /* Horizontal marquee ticker */
+  .ticker {
+    background: var(--gold);
+    overflow: hidden;
+    padding: 14px 0;
+    position: relative;
+    z-index: 20;
+  }
+  .ticker-track {
+    display: flex;
+    gap: 0;
+    animation: tickerScroll 20s linear infinite;
+    white-space: nowrap;
+  }
+  @keyframes tickerScroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  .ticker-item {
+    font-family: 'Playfair Display', serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--espresso);
+    letter-spacing: 2px;
+    padding: 0 40px;
+    text-transform: uppercase;
+  }
+  .ticker-dot {
+    color: var(--brown);
+    font-size: 18px;
+    vertical-align: middle;
+  }
+
+  /* Photo block backgrounds */
+  .pb1 { background: linear-gradient(135deg, #3D1F0A, #5C3317); }
+  .pb2 { background: linear-gradient(135deg, #1A0C05, #2C1A0E); }
+  .pb3 { background: linear-gradient(135deg, #2C1A0E, #4A2510); }
+  .pb4 { background: linear-gradient(135deg, #5C3317, #7A4520); }
+
+  /* Noise overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.03;
+    pointer-events: none;
+    z-index: 9997;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .menu-grid { grid-template-columns: 1fr; padding: 0 24px; }
+    .tilt-panel { display: none; }
+    .atm-content { max-width: 100%; padding: 80px 32px; }
+    nav { padding: 20px 24px; }
+    .nav-links { gap: 20px; }
+    .hero-content { left: 5%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Ember & Oak</div>
+  <ul class="nav-links">
+    <li><a href="#hero">Home</a></li>
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#atmosphere">Our Space</a></li>
+  </ul>
+</nav>
+
+<!-- ===== SECTION 1: HERO ===== -->
+<section id="hero">
+  <div class="hero-scene">
+    <div class="layer layer-bg"></div>
+
+    <!-- Ambient orbs -->
+    <div class="orb" style="width:500px;height:500px;background:rgba(193,122,58,0.08);top:-100px;left:-150px;--dur:15s;--dx:40px;--dy:30px;"></div>
+    <div class="orb" style="width:400px;height:400px;background:rgba(160,69,26,0.06);bottom:-100px;right:10%;--dur:18s;--dx:-30px;--dy:-20px;"></div>
+
+    <!-- Floating bean particles -->
+    <div id="beans-container"></div>
+
+    <!-- 3D Latte Art Coffee Cup -->
+    <div class="cup-3d-wrapper" id="cup3d">
+      <svg class="cup-svg" viewBox="0 0 280 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Saucer shadow -->
+        <ellipse cx="140" cy="295" rx="80" ry="12" fill="rgba(0,0,0,0.4)"/>
+        <!-- Saucer -->
+        <ellipse cx="140" cy="280" rx="80" ry="14" fill="#3D2010"/>
+        <ellipse cx="140" cy="278" rx="72" ry="11" fill="#4A2A15"/>
+        <!-- Cup body -->
+        <path d="M80 160 Q75 230 95 255 Q120 270 140 270 Q160 270 185 255 Q205 230 200 160 Z" fill="#2C1A0E"/>
+        <path d="M82 162 Q77 228 97 252 Q122 267 140 267 Q158 267 183 252 Q203 228 198 162 Z" fill="url(#cupGrad)"/>
+        <!-- Cup rim -->
+        <ellipse cx="140" cy="162" rx="60" ry="14" fill="#3D2010"/>
+        <ellipse cx="140" cy="160" rx="58" ry="12" fill="#4A2810"/>
+        <!-- Coffee surface -->
+        <ellipse cx="140" cy="158" rx="55" ry="11" fill="#1A0C05"/>
+        <!-- Latte art - rosette -->
+        <ellipse cx="140" cy="157" rx="50" ry="10" fill="#251408"/>
+        <!-- Milk pattern -->
+        <path d="M115 157 Q122 150 130 157 Q138 150 146 157 Q154 150 162 157 Q154 164 146 157 Q138 164 130 157 Q122 164 115 157 Z" fill="rgba(245,237,216,0.8)" stroke="none"/>
+        <path d="M123 157 Q127 153 131 157 Q135 153 139 157 Q143 153 147 157 Q143 161 139 157 Q135 161 131 157 Q127 161 123 157 Z" fill="rgba(245,237,216,0.9)"/>
+        <circle cx="140" cy="157" r="4" fill="rgba(245,237,216,0.95)"/>
+        <!-- Handle -->
+        <path d="M200 185 Q230 185 230 205 Q230 225 200 225" stroke="#3D2010" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <path d="M200 187 Q226 187 226 205 Q226 223 200 223" stroke="#4A2810" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <!-- Steam -->
+        <g class="steam-group">
+          <path class="steam-path" d="M120 148 Q115 135 120 122 Q125 109 120 96" stroke="rgba(245,237,216,0.5)" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path class="steam-path" d="M140 145 Q135 132 140 119 Q145 106 140 93" stroke="rgba(245,237,216,0.5)" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path class="steam-path" d="M160 148 Q155 135 160 122 Q165 109 160 96" stroke="rgba(245,237,216,0.5)" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </g>
+        <defs>
+          <linearGradient id="cupGrad" x1="80" y1="160" x2="200" y2="270" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3D2010"/>
+            <stop offset="100%" stop-color="#1A0C05"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Hero Text -->
+  <div class="hero-content">
+    <p class="hero-eyebrow">Est. 2019 · Artisan Coffee</p>
+    <h1 class="hero-title">
+      Where every<br>
+      <em>cup tells</em>
+      <span class="line2">a story.</span>
+    </h1>
+    <p class="hero-desc">
+      Handcrafted with single-origin beans sourced from the world's finest estates. A sanctuary for the discerning palate.
+    </p>
+    <a href="#menu" class="hero-cta">
+      <span>Explore the Menu</span>
+      <span>→</span>
+    </a>
+  </div>
+
+  <div class="scroll-hint">
+    <div class="scroll-line"></div>
+    Scroll
+  </div>
+</section>
+
+<!-- Ticker -->
+<div class="ticker">
+  <div class="ticker-track" id="ticker">
+    <span class="ticker-item">Specialty Coffee <span class="ticker-dot">·</span></span>
+    <span class="ticker-item">Single Origin Beans <span class="ticker-dot">·</span></span>
+    <span class="ticker-item">Artisan Pastries <span class="ticker-dot">·</span></span>
+    <span class="ticker-item">Cold Brew <span class="ticker-dot">·</span></span>
+    <span class="ticker-item">Pour Over <span class="ticker-dot">·</span></span>
+    <span class="ticker-item">Farm to Cup <span class="ticker-dot">·</span></span>
+    <span class="ticker-item">Specialty Coffee <span class="ticker-dot">·</span></span>
+    <span class="ticker-item">Single Origin Beans <span class="ticker-dot">·</span></span>
+    <span class="ticker-item">Artisan Pastries <span class="ticker-dot">·</span></span>
+    <span class="ticker-item">Cold Brew <span class="ticker-dot">·</span></span>
+    <span class="ticker-item">Pour Over <span class="ticker-dot">·</span></span>
+    <span class="ticker-item">Farm to Cup <span class="ticker-dot">·</span></span>
+  </div>
+</div>
+
+<!-- ===== SECTION 2: MENU ===== -->
+<section id="menu">
+  <div class="menu-bg-texture"></div>
+  <div class="deco-ring" style="width:600px;height:600px;top:-150px;right:-200px;--speed:40s;"></div>
+  <div class="deco-ring" style="width:300px;height:300px;bottom:50px;left:-100px;--speed:25s;"></div>
+
+  <div class="section-header">
+    <span class="section-tag">Our Signature Offerings</span>
+    <h2 class="section-title">The <em>Craft</em> Menu</h2>
+    <div class="title-rule"></div>
+  </div>
+
+  <div class="menu-grid">
+    <!-- Card 1 -->
+    <div class="menu-card" data-scroll>
+      <div class="menu-card-inner">
+        <div class="card-front">
+          <div class="card-front-art">
+            <div class="card-icon-3d">
+              <svg width="160" height="160" viewBox="0 0 160 160" fill="none">
+                <!-- Espresso machine stylized -->
+                <rect x="20" y="40" width="120" height="80" rx="8" fill="#C17A3A" opacity="0.9"/>
+                <rect x="30" y="55" width="100" height="50" rx="4" fill="#2C1A0E"/>
+                <circle cx="80" cy="80" r="22" fill="#D4A853" opacity="0.9"/>
+                <circle cx="80" cy="80" r="16" fill="#1A0C05"/>
+                <circle cx="80" cy="80" r="8" fill="#C17A3A"/>
+                <rect x="60" y="120" width="40" height="8" rx="4" fill="#A0451A"/>
+                <path d="M65 128 Q60 140 55 148" stroke="#5C3317" stroke-width="4" stroke-linecap="round"/>
+                <path d="M95 128 Q100 140 105 148" stroke="#5C3317" stroke-width="4" stroke-linecap="round"/>
+                <rect x="15" y="35" width="130" height="12" rx="4" fill="#D4A853"/>
+                <!-- Steam wisps -->
+                <path d="M65 35 Q60 20 65 8" stroke="rgba(245,237,216,0.6)" stroke-width="2" stroke-linecap="round" fill="none"/>
+                <path d="M80 32 Q75 17 80 5" stroke="rgba(245,237,216,0.6)" stroke-width="2" stroke-linecap="round" fill="none"/>
+                <path d="M95 35 Q90 20 95 8" stroke="rgba(245,237,216,0.6)" stroke-width="2" stroke-linecap="round" fill="none"/>
+              </svg>
+            </div>
+          </div>
+          <p class="card-front-label">Signature Espresso</p>
+          <p class="card-front-sub">hover to reveal</p>
+        </div>
+        <div class="card-back">
+          <p class="card-back-title">The Ember Shot</p>
+          <p class="card-back-desc">Double ristretto pulled from Ethiopian Yirgacheffe, delivering notes of dark chocolate, bergamot, and a lingering caramel finish.</p>
+          <p class="card-back-price">₹280 <span>/ serving</span></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2 -->
+    <div class="menu-card" data-scroll>
+      <div class="menu-card-inner">
+        <div class="card-front">
+          <div class="card-front-art">
+            <div class="card-icon-3d">
+              <svg width="160" height="160" viewBox="0 0 160 160" fill="none">
+                <!-- Pour over dripper -->
+                <path d="M30 30 L60 110 Q80 125 100 110 L130 30 Z" fill="#C17A3A" opacity="0.9"/>
+                <path d="M50 35 L65 95 Q80 108 95 95 L110 35 Z" fill="#2C1A0E"/>
+                <!-- Coffee in dripper -->
+                <path d="M55 60 L68 95 Q80 104 92 95 L105 60 Z" fill="#1A0C05" opacity="0.8"/>
+                <!-- Stand -->
+                <rect x="65" y="110" width="30" height="6" rx="3" fill="#5C3317"/>
+                <rect x="55" y="116" width="50" height="4" rx="2" fill="#A0451A"/>
+                <!-- Drip vessel -->
+                <path d="M50 130 Q50 155 80 155 Q110 155 110 130 Z" fill="#3D2010"/>
+                <path d="M52 135 Q52 152 80 152 Q108 152 108 135 Z" fill="#1A0C05"/>
+                <!-- Drip drop -->
+                <path d="M80 122 Q78 128 80 130 Q82 128 80 122 Z" fill="#C17A3A" opacity="0.8"/>
+                <!-- Filter lines -->
+                <path d="M55 45 L105 45" stroke="rgba(245,237,216,0.2)" stroke-width="1"/>
+                <path d="M52 55 L108 55" stroke="rgba(245,237,216,0.15)" stroke-width="1"/>
+              </svg>
+            </div>
+          </div>
+          <p class="card-front-label">Pour Over</p>
+          <p class="card-front-sub">hover to reveal</p>
+        </div>
+        <div class="card-back">
+          <p class="card-back-title">Oak Valley Drip</p>
+          <p class="card-back-desc">A meditative pour of Colombian Huila, bloomed in 94°C filtered water. Bright acidity, honey sweetness, stone fruit complexity.</p>
+          <p class="card-back-price">₹340 <span>/ cup</span></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 3 -->
+    <div class="menu-card" data-scroll>
+      <div class="menu-card-inner">
+        <div class="card-front">
+          <div class="card-front-art">
+            <div class="card-icon-3d">
+              <svg width="160" height="160" viewBox="0 0 160 160" fill="none">
+                <!-- Tall glass -->
+                <path d="M50 25 Q48 100 55 140 Q80 155 105 140 Q112 100 110 25 Z" fill="#3D2010" opacity="0.8"/>
+                <path d="M52 28 Q50 100 57 137 Q80 151 103 137 Q110 100 108 28 Z" fill="url(#coldBrewGrad)" opacity="0.9"/>
+                <!-- Ice cubes -->
+                <rect x="60" y="90" width="18" height="18" rx="3" fill="rgba(200,230,255,0.4)" stroke="rgba(200,230,255,0.6)" stroke-width="0.5"/>
+                <rect x="82" y="95" width="16" height="16" rx="3" fill="rgba(200,230,255,0.35)" stroke="rgba(200,230,255,0.5)" stroke-width="0.5"/>
+                <rect x="65" y="108" width="20" height="16" rx="3" fill="rgba(200,230,255,0.4)" stroke="rgba(200,230,255,0.6)" stroke-width="0.5"/>
+                <!-- Coffee layer -->
+                <path d="M53 28 Q48 50 50 70 L110 70 Q112 50 107 28 Z" fill="#1A0C05"/>
+                <!-- Cream layer -->
+                <ellipse cx="80" cy="68" rx="28" ry="4" fill="rgba(245,237,216,0.7)"/>
+                <!-- Straw -->
+                <rect x="92" y="20" width="5" height="120" rx="2.5" fill="#D4A853" opacity="0.8"/>
+                <defs>
+                  <linearGradient id="coldBrewGrad" x1="50" y1="28" x2="110" y2="155" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#1A0C05"/>
+                    <stop offset="50%" stop-color="#2C1A0E"/>
+                    <stop offset="100%" stop-color="#3D2010"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+          </div>
+          <p class="card-front-label">Cold Brew</p>
+          <p class="card-front-sub">hover to reveal</p>
+        </div>
+        <div class="card-back">
+          <p class="card-back-title">Midnight Steep</p>
+          <p class="card-back-desc">18-hour cold steep of Sumatra Mandheling. Velvety, low-acid, with smoky oak undertones. Served over clear ice with cream foam.</p>
+          <p class="card-back-price">₹380 <span>/ tall glass</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 3: ATMOSPHERE ===== -->
+<section id="atmosphere">
+  <div class="atm-canvas" id="particles-canvas"></div>
+
+  <!-- Visual panels -->
+  <div class="tilt-panel">
+    <div class="tilt-panel-inner">
+      <!-- Block 1: Interior illustration -->
+      <div class="photo-block pb1">
+        <div class="photo-block-overlay">
+          <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Cafe interior: window with light -->
+            <rect x="60" y="30" width="80" height="100" rx="4" fill="#C17A3A" opacity="0.3"/>
+            <rect x="65" y="35" width="70" height="90" rx="2" fill="rgba(212,168,83,0.15)"/>
+            <!-- Window cross -->
+            <rect x="65" y="78" width="70" height="2" fill="rgba(193,122,58,0.4)"/>
+            <rect x="98" y="35" width="2" height="90" fill="rgba(193,122,58,0.4)"/>
+            <!-- Table -->
+            <rect x="70" y="140" width="60" height="6" rx="3" fill="#5C3317"/>
+            <rect x="80" y="146" width="6" height="25" rx="3" fill="#5C3317"/>
+            <rect x="114" y="146" width="6" height="25" rx="3" fill="#5C3317"/>
+            <!-- Cup on table -->
+            <path d="M90 130 Q88 138 94 140 Q100 141 106 140 Q112 138 110 130 Z" fill="#2C1A0E"/>
+            <ellipse cx="100" cy="130" rx="10" ry="3" fill="#3D2010"/>
+            <!-- Light rays -->
+            <path d="M65 35 L30 10" stroke="rgba(212,168,83,0.3)" stroke-width="8" stroke-linecap="round"/>
+            <path d="M135 35 L170 10" stroke="rgba(212,168,83,0.2)" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <!-- Block 2: Beans/Grinding -->
+      <div class="photo-block pb2">
+        <div class="photo-block-overlay">
+          <svg viewBox="0 0 200 200" fill="none">
+            <!-- Coffee bean shape (multiple) -->
+            <ellipse cx="80" cy="80" rx="28" ry="18" fill="#C17A3A" opacity="0.8" transform="rotate(-30 80 80)"/>
+            <path d="M62 68 Q80 80 98 68" stroke="#2C1A0E" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <ellipse cx="130" cy="70" rx="22" ry="14" fill="#A0451A" opacity="0.8" transform="rotate(20 130 70)"/>
+            <path d="M115 63 Q130 73 145 63" stroke="#2C1A0E" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <ellipse cx="100" cy="130" rx="26" ry="16" fill="#D4A853" opacity="0.7" transform="rotate(10 100 130)"/>
+            <path d="M82 125 Q100 135 118 125" stroke="#5C3317" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <ellipse cx="55" cy="135" rx="18" ry="12" fill="#C17A3A" opacity="0.6" transform="rotate(-20 55 135)"/>
+            <path d="M43 131 Q55 139 67 131" stroke="#2C1A0E" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <!-- Block 3: Barista tools -->
+      <div class="photo-block pb3">
+        <div class="photo-block-overlay">
+          <svg viewBox="0 0 200 200" fill="none">
+            <!-- Chemex / hourglass vessel -->
+            <path d="M70 20 L130 20 Q140 20 135 60 L120 100 L135 140 Q140 180 100 180 Q60 180 65 140 L80 100 L65 60 Q60 20 70 20 Z" fill="#3D2010" opacity="0.7"/>
+            <path d="M75 22 L125 22 Q132 22 128 58 L113 98 L128 138 Q132 176 100 176 Q68 176 72 138 L87 98 L72 58 Q68 22 75 22 Z" fill="#1A0C05" opacity="0.9"/>
+            <!-- Coffee level -->
+            <path d="M74 130 Q74 170 100 172 Q126 170 126 130 Z" fill="#2C1A0E"/>
+            <path d="M74 130 L126 130" stroke="rgba(193,122,58,0.5)" stroke-width="1"/>
+            <!-- Wood band in middle -->
+            <rect x="85" y="95" width="30" height="10" rx="2" fill="#5C3317"/>
+            <!-- Neck tie/cork -->
+            <path d="M78 58 L122 58" stroke="#C17A3A" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <!-- Block 4: Latte art close-up -->
+      <div class="photo-block pb4">
+        <div class="photo-block-overlay">
+          <svg viewBox="0 0 200 200" fill="none">
+            <!-- Top view cup -->
+            <ellipse cx="100" cy="100" rx="75" ry="75" fill="#2C1A0E"/>
+            <ellipse cx="100" cy="100" rx="70" ry="70" fill="#1A0C05"/>
+            <!-- Latte art - detailed rosette -->
+            <ellipse cx="100" cy="100" rx="62" ry="62" fill="#251408"/>
+            <!-- Rosette petals -->
+            <path d="M50 100 Q60 80 75 90 Q85 75 95 88 Q105 75 115 90 Q130 80 140 100 Q130 120 115 110 Q105 125 95 112 Q85 125 75 110 Q60 120 50 100 Z" fill="rgba(245,237,216,0.75)"/>
+            <path d="M62 100 Q68 87 77 93 Q85 83 93 93 Q101 83 109 93 Q118 87 124 100 Q118 113 109 107 Q101 117 93 107 Q85 117 77 107 Q68 113 62 100 Z" fill="rgba(245,237,216,0.85)"/>
+            <path d="M73 100 Q77 92 82 96 Q87 90 92 96 Q97 90 102 96 Q107 90 112 96 Q117 92 121 100 Q117 108 112 104 Q107 110 102 104 Q97 110 92 104 Q87 110 82 104 Q77 108 73 100 Z" fill="rgba(245,237,216,0.92)"/>
+            <circle cx="100" cy="100" r="10" fill="rgba(245,237,216,0.97)"/>
+            <circle cx="100" cy="100" r="4" fill="#C17A3A"/>
+            <!-- Cup rim -->
+            <ellipse cx="100" cy="100" rx="75" ry="75" fill="none" stroke="#5C3317" stroke-width="8"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Text content -->
+  <div class="atm-content">
+    <p class="atm-eyebrow" id="atm-eyebrow">More Than a Coffee Shop</p>
+    <h2 class="atm-title" id="atm-title">A place to<br><em>breathe and belong.</em></h2>
+    <p class="atm-body" id="atm-body">
+      Nestled in the heart of the city, Ember & Oak is a refuge from the rush. Warm amber light, handcrafted furniture, and the smell of freshly roasted coffee create an atmosphere where every visit feels like coming home.
+    </p>
+    <div class="stats-row" id="atm-stats">
+      <div class="stat">
+        <span class="stat-num">12</span>
+        <span class="stat-label">Origins</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">5★</span>
+        <span class="stat-label">Rated</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">6yr</span>
+        <span class="stat-label">Roasting</span>
+      </div>
+    </div>
+    <a href="#" class="atm-cta" id="atm-cta">
+      <span>Reserve your table</span>
+      <div class="atm-cta-arrow">→</div>
+    </a>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer-band">
+  <div class="footer-logo">Ember & Oak</div>
+  <div class="footer-hours">Mon – Sun · 7:00 AM – 10:00 PM</div>
+  <div class="footer-text">© 2025 Ember & Oak Café · All rights reserved</div>
+</footer>
+
+<script>
+// =================== CURSOR ===================
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.transform = `translate(${mx - 6}px, ${my - 6}px)`;
+  setTimeout(() => {
+    ring.style.transform = `translate(${mx - 20}px, ${my - 20}px)`;
+  }, 80);
+});
+
+document.querySelectorAll('a, .menu-card').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.transform += ' scale(2)';
+    ring.style.borderColor = 'rgba(212,168,83,0.9)';
+    ring.style.transform += ' scale(1.5)';
+  });
+  el.addEventListener('mouseleave', () => {
+    ring.style.borderColor = 'rgba(212,168,83,0.6)';
+  });
+});
+
+// =================== BEANS ===================
+const beanContainer = document.getElementById('beans-container');
+const beanColors = ['#C17A3A','#A0451A','#D4A853','#5C3317','#8B5E3C'];
+
+for (let i = 0; i < 20; i++) {
+  const bean = document.createElement('div');
+  bean.className = 'bean';
+  const size = 8 + Math.random() * 16;
+  const color = beanColors[Math.floor(Math.random() * beanColors.length)];
+  const x = Math.random() * 60; // Only left 60% of screen
+  const y = 10 + Math.random() * 80;
+  const dur = 6 + Math.random() * 8;
+  const delay = Math.random() * 6;
+  const maxOp = 0.3 + Math.random() * 0.4;
+
+  bean.style.cssText = `
+    left: ${x}%;
+    top: ${y}%;
+    width: ${size}px;
+    height: ${size * 0.65}px;
+    background: ${color};
+    border-radius: 50%;
+    box-shadow: inset -2px -2px 4px rgba(0,0,0,0.4), inset 2px 2px 4px rgba(255,255,255,0.1);
+    --dur: ${dur}s;
+    --delay: -${delay}s;
+    --max-op: ${maxOp};
+  `;
+  beanContainer.appendChild(bean);
+}
+
+// =================== PARALLAX HERO ===================
+const cup3d = document.getElementById('cup3d');
+const heroSection = document.getElementById('hero');
+
+document.addEventListener('mousemove', e => {
+  if (window.scrollY > window.innerHeight) return;
+  const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+  const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+  cup3d.style.transform = `
+    translateY(-50%)
+    rotateY(${-12 + nx * 8}deg)
+    rotateX(${4 - ny * 6}deg)
+  `;
+
+  const heroContent = document.querySelector('.hero-content');
+  heroContent.style.transform = `translate(${nx * 8}px, ${ny * 5}px)`;
+});
+
+// =================== PARTICLES SECTION 3 ===================
+const pCanvas = document.getElementById('particles-canvas');
+const particleCount = 40;
+
+for (let i = 0; i < particleCount; i++) {
+  const p = document.createElement('div');
+  p.className = 'particle';
+  const size = 1 + Math.random() * 3;
+  const tx = (Math.random() - 0.5) * 80;
+  const ty = (Math.random() - 0.5) * 80;
+  const dur = 4 + Math.random() * 8;
+  const delay = Math.random() * 8;
+  const sc = 0.5 + Math.random() * 2;
+  const startOp = 0.1 + Math.random() * 0.3;
+  const midOp = 0.4 + Math.random() * 0.5;
+
+  p.style.cssText = `
+    left: ${Math.random() * 50}%;
+    top: ${Math.random() * 100}%;
+    width: ${size}px;
+    height: ${size}px;
+    --tx: ${tx}px;
+    --ty: ${ty}px;
+    --dur: ${dur}s;
+    --delay: -${delay}s;
+    --sc: ${sc};
+    --start-op: ${startOp};
+    --mid-op: ${midOp};
+  `;
+  pCanvas.appendChild(p);
+}
+
+// =================== SCROLL ANIMATIONS ===================
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.15 });
+
+document.querySelectorAll('[data-scroll]').forEach(el => observer.observe(el));
+document.querySelectorAll('.menu-card').forEach(el => observer.observe(el));
+
+// Atmosphere section elements
+const atmEls = ['atm-eyebrow','atm-title','atm-body','atm-stats','atm-cta'];
+atmEls.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) observer.observe(el);
+});
+
+// =================== SECTION 3 TILT ON SCROLL ===================
+const atmSection = document.getElementById('atmosphere');
+window.addEventListener('scroll', () => {
+  const scrolled = window.scrollY;
+  const atmTop = atmSection.offsetTop;
+  const progress = Math.max(0, Math.min(1, (scrolled - atmTop + window.innerHeight * 0.5) / window.innerHeight));
+
+  const tiltPanel = document.querySelector('.tilt-panel');
+  if (tiltPanel) {
+    tiltPanel.style.transform = `skewX(-4deg) translateX(${20 - progress * 20}px)`;
+    tiltPanel.style.opacity = 0.3 + progress * 0.7;
+  }
+});
+</script>
+</body>
+</html>
